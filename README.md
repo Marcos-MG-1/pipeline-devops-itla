@@ -1,56 +1,234 @@
-# Plantilla DevOps — Electiva 1 (ITLA 2026-C-3)
+# Pipeline DevOps ITLA – Gestión de Tareas
 
-Aplicación web mínima (lista de tareas) con todo lo necesario para practicar un pipeline **CI/CD** sin cuentas pagas ni Azure:
+Aplicación web de gestión de tareas desarrollada con **Node.js, Express y SQLite**, como proyecto final de la asignatura Electiva I – Introducción a DevOps del ITLA.
 
-| Pieza | Archivo | Para qué sirve |
+El proyecto implementa un pipeline DevOps que integra integración continua (CI), pruebas automatizadas, análisis estático, contenedores Docker, publicación de imágenes y despliegue automatizado.
+
+## 1. Aplicación publicada
+
+🌐 **Aplicación:** https://pipeline-devops-itla.onrender.com/
+
+📦 **Repositorio:** https://github.com/Marcos-MG-1/pipeline-devops-itla
+
+🐳 **Imagen Docker:** `ghcr.io/marcos-mg-1/pipeline-devops-itla:latest`
+
+## 2. Tecnologías utilizadas
+
+- Node.js 24
+- Express
+- SQLite con better-sqlite3
+- HTML, CSS y JavaScript
+- Jest y Supertest
+- ESLint
+- Docker y Docker Desktop
+- Git y GitHub
+- GitHub Actions
+- GitHub Container Registry (GHCR)
+- Render
+
+## 3. Estructura del proyecto
+
+```text
+pipeline-devops-itla/
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+│
+├── database/
+│   └── db.js
+│
+├── public/
+│   ├── index.html
+│   ├── css/
+│   └── js/
+│
+├── src/
+│   ├── app.js
+│   └── server.js
+│
+├── tests/
+│   └── app.test.js
+│
+├── data/
+├── Dockerfile
+├── .dockerignore
+├── .gitignore
+├── eslint.config.js
+├── package.json
+└── README.md
+```
+
+## 4. Funcionalidades
+
+- Crear tareas.
+- Consultar tareas registradas.
+- Marcar tareas como completadas.
+- Almacenar información utilizando SQLite.
+- Consultar el estado de salud de la aplicación.
+- Consultar métricas de funcionamiento.
+- Registrar solicitudes y errores mediante logs JSON.
+- Generar alertas cuando se acumulan cinco nuevos errores HTTP 500.
+
+## 5. Endpoints de la API
+
+| Método | Endpoint | Descripción |
 |---|---|---|
-| App Node.js/Express | `src/app.js`, `src/server.js` | API de tareas + `/health` y `/metrics` |
-| Frontend estático | `public/index.html` | Se publica en GitHub Pages |
-| Pruebas automatizadas | `tests/app.test.js` | Jest + Supertest con cobertura |
-| Contenedor | `Dockerfile` | Imagen de producción con *healthcheck* |
-| Pipeline | `.github/workflows/ci.yml` | Lint → pruebas → build Docker → deploy a Pages |
+| GET | `/health` | Comprueba la aplicación y SQLite |
+| GET | `/metrics` | Consulta métricas del sistema |
+| GET | `/api/tareas` | Obtiene las tareas |
+| POST | `/api/tareas` | Crea una tarea |
+| PATCH | `/api/tareas/:id` | Cambia el estado de una tarea |
 
-## Requisitos (gratis)
-- Cuenta de **GitHub** (usa un repositorio **público**: GitHub Actions es gratuito).
-- **Git** y **Node.js 20+**. Opcional para probar el contenedor en tu PC: **Docker Desktop**.
+## 6. Instalación y ejecución local
 
-## Ejecutar en tu computadora
+Requisitos: Node.js 24 y npm.
+
+Clonar el repositorio:
+
+```bash
+git clone https://github.com/Marcos-MG-1/pipeline-devops-itla.git
+cd pipeline-devops-itla
+```
+
+Instalar dependencias:
+
 ```bash
 npm install
-npm test          # pruebas + cobertura
-npm start         # http://localhost:3000
 ```
-Endpoints: `GET /health`, `GET /metrics`, `GET/POST /api/tareas`, `PATCH /api/tareas/:id`.
 
-Con Docker:
+Ejecutar la aplicación:
+
 ```bash
-docker build -t tareas-devops .
-docker run -p 3000:3000 tareas-devops
+npm start
 ```
 
-## Subirlo a GitHub y activar el pipeline
-1. Crea un repositorio **público** vacío en GitHub (sin README).
-2. En la carpeta de la plantilla:
-   ```bash
-   git init
-   git add .
-   git commit -m "Plantilla inicial"
-   git branch -M main
-   git remote add origin https://github.com/TU_USUARIO/TU_REPO.git
-   git push -u origin main
-   ```
-3. En GitHub: **Settings → Pages → Source: GitHub Actions**.
-4. Abre la pestaña **Actions**: verás el workflow *CI/CD* ejecutándose. Cuando termine, la URL de tu página aparece en el job *Despliegue a GitHub Pages*.
+Abrir en el navegador:
 
-## Práctica 3 — qué debes agregar
-- Al menos **2 pruebas nuevas** (por ejemplo: borrar tareas, validar títulos largos).
-- Una funcionalidad nueva pequeña con su prueba (ej. `DELETE /api/tareas/:id`).
-- Provocar a propósito una prueba fallida, mostrar que el pipeline se pone en **rojo**, corregirla y mostrarlo en **verde**.
-- Completar este README con la explicación de cada etapa del pipeline.
+```text
+http://localhost:3000
+```
 
-## Proyecto Final — cómo extenderla
-- Persistencia con **SQLite** (o MongoDB) en lugar del arreglo en memoria.
-- Publicar la imagen en **GitHub Container Registry** (`ghcr.io`) desde el pipeline.
-- Análisis estático real (ESLint) y umbral de cobertura mínima.
-- Monitoreo: usar `/metrics` y los logs JSON; definir al menos una **alerta** (ej. errores > 0).
-- Documentar: guía de instalación, manual de operaciones y lecciones aprendidas.
+## 7. Pruebas automatizadas y análisis estático
+
+Ejecutar las pruebas con Jest y Supertest:
+
+```bash
+npm test
+```
+
+Las pruebas verifican los endpoints, la conexión con SQLite, las operaciones de tareas, las métricas y el sistema de alertas.
+
+El proyecto cuenta con siete pruebas automatizadas.
+
+Ejecutar ESLint:
+
+```bash
+npm run lint
+```
+
+El análisis estático permite detectar problemas en el código y aplicar reglas de calidad.
+
+## 8. Docker
+
+Construir la imagen:
+
+```bash
+docker build -t tareas-devops:1.0 .
+```
+
+Crear el volumen persistente:
+
+```bash
+docker volume create tareas-data
+```
+
+Ejecutar el contenedor:
+
+```bash
+docker run -d --name tareas-app -p 3000:3000 -v tareas-data:/app/data tareas-devops:1.0
+```
+
+Comprobar el estado:
+
+```bash
+docker ps
+```
+
+La aplicación incluye un HEALTHCHECK para verificar su disponibilidad.
+
+## 9. Pipeline CI/CD con GitHub Actions
+
+El workflow se encuentra en:
+
+`.github/workflows/ci.yml`
+
+Se ejecuta cuando se realizan cambios en la rama `main` o se generan solicitudes de integración dirigidas a dicha rama.
+
+Etapas del pipeline:
+
+1. Descarga del código desde GitHub.
+2. Configuración de Node.js 24.
+3. Instalación de dependencias mediante `npm ci`.
+4. Análisis estático con ESLint.
+5. Ejecución de pruebas automatizadas con Jest y cobertura.
+6. Configuración de Docker Buildx.
+7. Autenticación en GitHub Container Registry.
+8. Construcción y publicación de la imagen Docker.
+
+La publicación de imágenes utiliza las etiquetas `latest` y `sha`.
+
+## 10. Publicación de imágenes en GHCR
+
+El pipeline publica automáticamente la imagen en:
+
+```text
+ghcr.io/marcos-mg-1/pipeline-devops-itla:latest
+```
+
+Para descargarla:
+
+```bash
+docker pull ghcr.io/marcos-mg-1/pipeline-devops-itla:latest
+```
+
+## 11. Despliegue automatizado en Render
+
+La aplicación está desplegada en Render mediante un servicio Web Service que utiliza el Dockerfile del repositorio.
+
+Configuración:
+
+- Entorno: Docker.
+- Rama: `main`.
+- Plan: Free.
+- Auto-Deploy: On Commit.
+- Health Check Path: `/health`.
+
+Render detecta los nuevos commits en GitHub, construye la imagen desde el repositorio y despliega la nueva versión automáticamente.
+
+**URL de producción:**
+
+https://pipeline-devops-itla.onrender.com/
+
+Nota: el plan gratuito de Render no incluye discos persistentes. Por tanto, los datos de SQLite pueden perderse al reiniciar o desplegar nuevamente el servicio.
+
+## 12. Monitoreo y alertas
+
+La aplicación implementa:
+
+- Endpoint `/health` para verificar la disponibilidad.
+- Endpoint `/metrics` para consultar solicitudes, errores, tareas y tiempo activo.
+- Logs JSON para registrar solicitudes HTTP.
+- Alertas en consola cuando se registran cinco nuevos errores HTTP 500.
+
+## 13. Lecciones aprendidas
+
+Durante el desarrollo del proyecto se practicaron conceptos de integración y entrega continua, automatización de pruebas, análisis estático, contenedores, publicación de imágenes Docker, monitoreo y despliegue automatizado.
+
+También se comprobó la importancia de utilizar pruebas automatizadas y verificaciones de salud para mantener la calidad y disponibilidad de una aplicación.
+
+---
+
+**Proyecto final – Electiva I: Introducción a DevOps**  
+**Instituto Tecnológico de Las Américas (ITLA)**  
+**Período 2026-C-3**
