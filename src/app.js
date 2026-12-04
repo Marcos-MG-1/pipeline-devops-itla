@@ -12,23 +12,44 @@ function createApp() {
   const metricas = {
     solicitudes: 0,
     errores: 0,
-    inicio: Date.now()
+    inicio: Date.now(),
+    ultimaAlerta: 0
   };
 
+  // Registrar solicitudes y generar alertas.
   app.use((req, res, next) => {
     metricas.solicitudes++;
     const t0 = Date.now();
 
     res.on('finish', () => {
-      if (res.statusCode >= 500) metricas.errores++;
+      const duracion = Date.now() - t0;
+
+      if (res.statusCode >= 500) {
+        metricas.errores++;
+
+        if (
+          metricas.errores >= 5 &&
+          metricas.errores - metricas.ultimaAlerta >= 5
+        ) {
+          console.warn(JSON.stringify({
+            nivel: 'alerta',
+            mensaje: 'Se han registrado 5 o más errores del servidor',
+            totalErrores: metricas.errores,
+            fecha: new Date().toISOString()
+          }));
+
+          metricas.ultimaAlerta = metricas.errores;
+        }
+      }
 
       if (process.env.NODE_ENV !== 'test') {
         console.log(JSON.stringify({
-          nivel: 'info',
+          nivel: res.statusCode >= 500 ? 'error' : 'info',
           metodo: req.method,
           ruta: req.path,
           estado: res.statusCode,
-          ms: Date.now() - t0
+          ms: duracion,
+          fecha: new Date().toISOString()
         }));
       }
     });
@@ -36,10 +57,24 @@ function createApp() {
     next();
   });
 
+  // Comprobar el estado del servidor y SQLite.
   app.get('/health', (req, res) => {
-    res.json({ estado: 'ok' });
+    try {
+      db.prepare('SELECT 1').get();
+
+      res.json({
+        estado: 'ok',
+        baseDatos: 'conectada'
+      });
+    } catch {
+      res.status(503).json({
+        estado: 'error',
+        baseDatos: 'desconectada'
+      });
+    }
   });
 
+  // Consultar métricas.
   app.get('/metrics', (req, res) => {
     const resultado = db.prepare(
       'SELECT COUNT(*) AS total FROM tareas'
@@ -55,17 +90,19 @@ function createApp() {
     });
   });
 
+  // Consultar todas las tareas.
   app.get('/api/tareas', (req, res) => {
     const tareas = db.prepare(
       'SELECT id, titulo, completada FROM tareas ORDER BY id'
     ).all();
 
-    res.json(tareas.map(t => ({
+    return res.json(tareas.map(t => ({
       ...t,
       completada: Boolean(t.completada)
     })));
   });
 
+  // Crear una tarea.
   app.post('/api/tareas', (req, res) => {
     const titulo =
       typeof req.body?.titulo === 'string'
@@ -82,13 +119,14 @@ function createApp() {
       'INSERT INTO tareas (titulo) VALUES (?)'
     ).run(titulo);
 
-    res.status(201).json({
+    return res.status(201).json({
       id: Number(resultado.lastInsertRowid),
       titulo,
       completada: false
     });
   });
 
+  // Cambiar el estado de una tarea.
   app.patch('/api/tareas/:id', (req, res) => {
     const id = Number(req.params.id);
 
@@ -108,7 +146,7 @@ function createApp() {
       'UPDATE tareas SET completada = ? WHERE id = ?'
     ).run(nuevaCompletada, id);
 
-    res.json({
+    return res.json({
       id: tarea.id,
       titulo: tarea.titulo,
       completada: Boolean(nuevaCompletada)

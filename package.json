@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "jest --coverage",
-    "lint": "node --check src/app.js && node --check src/server.js"
+    "lint": "eslint src database tests"
   },
   "license": "MIT",
   "engines": {
@@ -17,6 +17,8 @@
     "express": "^4.21.2"
   },
   "devDependencies": {
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
     "jest": "^29.7.0",
     "supertest": "^7.0.0"
   }
